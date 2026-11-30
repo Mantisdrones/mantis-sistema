@@ -8255,6 +8255,13 @@ async function alternarStatusPulv(id, novoStatus){
   atualizarResumoFin();
 }
 
+async function togglePagoPulv(id){
+  const p = _pulvCache[id]; if(!p) return;
+  p.pago = !p.pago;
+  await db.ref('financeiro/meses/'+_mesSel+'/pulverizacoes/'+id+'/pago').set(p.pago);
+  renderTabelaPulv();
+}
+
 function renderTabelaPulv(){
   const el  = document.getElementById('fin-tabela-pulv');
   const fmt = v => 'R$ '+parseFloat(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -8353,7 +8360,8 @@ function renderTabelaPulv(){
       const aplValHtml = apls.length
         ? apls.map(a=>`<div style="white-space:nowrap;text-align:right"><b style="color:${isCancelado?'#ccc':'var(--red)'}">${fmt(a.val||(a.rpha||0)*parseFloat(p.area||0))}</b></div>`).join('')
         : '';
-      const rowStyle = isCancelado ? 'background:#fafafa;opacity:.65' : i%2===1 ? 'background:#fafffe' : '';
+      const isPago = !!p.pago;
+      const rowStyle = isCancelado ? 'background:#fafafa;opacity:.65' : isPago ? 'background:#e8f5e9' : i%2===1 ? 'background:#fafffe' : '';
       const td  = `padding:6px 10px;white-space:nowrap;vertical-align:middle;border-bottom:1px solid #eef3f0;${isCancelado?'text-decoration:line-through;color:#aaa':''}`;
       const tdr = `padding:6px 10px;white-space:nowrap;vertical-align:middle;border-bottom:1px solid #eef3f0;border-right:2px solid #e8ede9;${isCancelado?'text-decoration:line-through;color:#aaa':''}`;
       const dataFmt = p.data ? new Date(p.data+'T00:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}) : '—';
@@ -8370,9 +8378,10 @@ function renderTabelaPulv(){
         <td style="${td}">${aplNomeHtml}</td>
         <td style="${tdr};text-align:right">${aplValHtml}</td>
         <td style="${td};text-align:right;font-weight:800;color:${isCancelado?'#aaa':'var(--g1)'}">${fmt(p.total)}</td>
-        <td style="padding:5px 6px;vertical-align:middle;border-bottom:1px solid #eef3f0;text-align:center">
+        <td style="padding:5px 6px;vertical-align:middle;border-bottom:1px solid #eef3f0;text-align:center;white-space:nowrap">
           <button class="btn btn-ghost btn-xs" onclick="editarPulv('${p.id}')" title="Editar" style="padding:3px 5px;font-size:12px">✏️</button>
           <button class="btn btn-danger btn-xs" onclick="excluirPulv('${p.id}')" title="Excluir" style="padding:3px 5px;font-size:12px">🗑</button>
+          <button onclick="togglePagoPulv('${p.id}')" title="${isPago?'Marcar como não pago':'Marcar como pago'}" style="padding:3px 6px;font-size:12px;border:none;border-radius:5px;cursor:pointer;background:${isPago?'#2e7d32':'#e0e0e0'};color:${isPago?'#fff':'#555'};font-weight:600;margin-left:2px">${isPago?'✓ Pago':'$ Pagar'}</button>
         </td>
       </tr>`;}).join('')}
     </tbody>
