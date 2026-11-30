@@ -8295,6 +8295,8 @@ function renderTabelaPulv(){
     return s + (parseFloat(p.comAplVal)||0);
   },0);
   const mediaHa = totalArea > 0 ? totalVal/totalArea : 0;
+  const totalPago   = listaBilling.filter(p=>p.pago).reduce((s,p)=>s+(parseFloat(p.total)||0),0);
+  const totalAberto = totalVal - totalPago;
 
   // datas únicas para o select de filtro
   const datasUnicas = [...new Set(listaTotal.map(p=>p.data||'').filter(Boolean))].sort();
@@ -8361,7 +8363,7 @@ function renderTabelaPulv(){
         ? apls.map(a=>`<div style="white-space:nowrap;text-align:right"><b style="color:${isCancelado?'#ccc':'var(--red)'}">${fmt(a.val||(a.rpha||0)*parseFloat(p.area||0))}</b></div>`).join('')
         : '';
       const isPago = !!p.pago;
-      const rowStyle = isCancelado ? 'background:#fafafa;opacity:.65' : isPago ? 'background:#e8f5e9' : i%2===1 ? 'background:#fafffe' : '';
+      const rowStyle = isCancelado ? 'background:#fafafa;opacity:.65' : isPago ? 'background:#c8e6c9' : i%2===1 ? 'background:#fafffe' : '';
       const td  = `padding:6px 10px;white-space:nowrap;vertical-align:middle;border-bottom:1px solid #eef3f0;${isCancelado?'text-decoration:line-through;color:#aaa':''}`;
       const tdr = `padding:6px 10px;white-space:nowrap;vertical-align:middle;border-bottom:1px solid #eef3f0;border-right:2px solid #e8ede9;${isCancelado?'text-decoration:line-through;color:#aaa':''}`;
       const dataFmt = p.data ? new Date(p.data+'T00:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}) : '—';
@@ -8393,6 +8395,16 @@ function renderTabelaPulv(){
         <td colspan="2" style="padding:7px 10px;font-weight:700;color:#b8860b;border-right:2px solid #e8ede9">Ind: ${fmt(totalComInd)}</td>
         <td colspan="2" style="padding:7px 10px;font-weight:700;color:var(--red);border-right:2px solid #e8ede9">Apl: ${fmt(totalComApl)}</td>
         <td style="padding:7px 10px;text-align:right;font-weight:800;color:var(--g1)">${fmt(totalVal)}</td>
+        <td></td>
+      </tr>
+      <tr style="background:#c8e6c9;border-top:1px solid #a5d6a7">
+        <td colspan="2" style="padding:6px 10px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:#1b5e20">✓ PAGO</td>
+        <td colspan="6" style="padding:6px 10px;font-weight:800;color:#1b5e20;text-align:right">${fmt(totalPago)}</td>
+        <td></td>
+      </tr>
+      <tr style="background:#fff3e0;border-top:1px solid #ffe0b2">
+        <td colspan="2" style="padding:6px 10px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:#e65100">⚠ EM ABERTO</td>
+        <td colspan="6" style="padding:6px 10px;font-weight:800;color:#e65100;text-align:right">${fmt(totalAberto)}</td>
         <td></td>
       </tr>
     </tfoot>
