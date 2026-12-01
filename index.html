@@ -9231,6 +9231,11 @@ function atualizarResumoFin(){
   const lucroReal   = totalFaturado - totalSaidas;
   const margem      = totalFaturado > 0 ? (lucroReal/totalFaturado*100) : 0;
 
+  // Pago / Em aberto (exceto cancelados)
+  const pulvList = Object.values(_pulvCache).filter(p=>(p.status||'executado')!=='cancelado');
+  const totalPagoRes   = pulvList.filter(p=>p.pago).reduce((s,p)=>s+(parseFloat(p.total)||0),0);
+  const totalAbertoRes = pulvList.filter(p=>!p.pago).reduce((s,p)=>s+(parseFloat(p.total)||0),0);
+
   // Linhas detalhadas: por pessoa, separando indicação e aplicação
   const comLinhas = Object.entries(porPessoa).map(([nome,vals])=>{
     const total = (vals.ind||0)+(vals.apl||0);
@@ -9354,7 +9359,27 @@ function atualizarResumoFin(){
       <div style="font-size:11px;color:rgba(255,255,255,.7);margin-top:8px">${margemTxt}</div>
     </div>
 
-  </div>`;
+  </div>
+
+  <!-- Pago / Em aberto -->
+  ${(totalPagoRes > 0 || totalAbertoRes > 0) ? `
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+    <div style="background:#c8e6c9;border:1px solid #a5d6a7;border-radius:10px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div style="font-size:10px;font-weight:700;color:#1b5e20;text-transform:uppercase;letter-spacing:.7px">✓ Pago</div>
+        <div style="font-size:11px;color:#2e7d32;margin-top:2px">${pulvList.filter(p=>p.pago).length} serviço${pulvList.filter(p=>p.pago).length!==1?'s':''}</div>
+      </div>
+      <div style="font-size:22px;font-weight:800;color:#1b5e20">${fmt(totalPagoRes)}</div>
+    </div>
+    <div style="background:#fff3e0;border:1px solid #ffcc80;border-radius:10px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div style="font-size:10px;font-weight:700;color:#e65100;text-transform:uppercase;letter-spacing:.7px">⚠ Em Aberto</div>
+        <div style="font-size:11px;color:#f57c00;margin-top:2px">${pulvList.filter(p=>!p.pago).length} serviço${pulvList.filter(p=>!p.pago).length!==1?'s':''}</div>
+      </div>
+      <div style="font-size:22px;font-weight:800;color:#e65100">${fmt(totalAbertoRes)}</div>
+    </div>
+  </div>` : ''}
+`;
 }
 
 async function salvarCustos(){
