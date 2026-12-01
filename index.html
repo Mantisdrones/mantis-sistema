@@ -7894,6 +7894,8 @@ let _mesSel = '';
 let _pulvCache = {};
 let _custosCfg = {capital:[], custoFixo:[], custoVar:[]};
 let _despesasCache = {};
+let _abertoMesAnt = 0;   // saldo em aberto do mês anterior
+let _mesSelAnt    = '';  // label do mês anterior
 
 // ══════════════════════════════════════
 // DESPESAS DO MÊS
@@ -8124,6 +8126,17 @@ function carregarPulverizacoes(){
   const mesDados = (DB.finMeses||{})[_mesSel]||{};
   _pulvCache     = mesDados.pulverizacoes||{};
   _despesasCache = (DB.finDespesas||{})[_mesSel]||{};
+
+  // Calcula aberto do mês anterior
+  const [ano, mes] = _mesSel.split('-').map(Number);
+  const mesAntKey  = mes===1 ? `${ano-1}-12` : `${ano}-${String(mes-1).padStart(2,'0')}`;
+  const mesAntNome = new Date(mesAntKey+'-02').toLocaleDateString('pt-BR',{month:'short',year:'numeric'});
+  _mesSelAnt    = mesAntNome;
+  const pulvAnt = Object.values(((DB.finMeses||{})[mesAntKey]||{}).pulverizacoes||{});
+  _abertoMesAnt = pulvAnt
+    .filter(p=>(p.status||'executado')!=='cancelado' && !p.pago)
+    .reduce((s,p)=>s+(parseFloat(p.total)||0),0);
+
   renderTabelaPulv();
   renderTotaisPulv();
   atualizarResumoFin();
@@ -8403,10 +8416,20 @@ function renderTabelaPulv(){
         <td></td>
       </tr>
       <tr style="background:#fff3e0;border-top:1px solid #ffe0b2">
-        <td colspan="2" style="padding:6px 10px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:#e65100">⚠ EM ABERTO</td>
+        <td colspan="2" style="padding:6px 10px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:#e65100">⚠ EM ABERTO (mês atual)</td>
         <td colspan="6" style="padding:6px 10px;font-weight:800;color:#e65100;text-align:right">${fmt(totalAberto)}</td>
         <td></td>
       </tr>
+      ${_abertoMesAnt > 0 ? `<tr style="background:#fce4ec;border-top:1px solid #f8bbd0">
+        <td colspan="2" style="padding:6px 10px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:#880e4f">⚠ EM ABERTO (${_mesSelAnt})</td>
+        <td colspan="6" style="padding:6px 10px;font-weight:800;color:#880e4f;text-align:right">${fmt(_abertoMesAnt)}</td>
+        <td></td>
+      </tr>
+      <tr style="background:#ffeeff;border-top:2px solid #ce93d8">
+        <td colspan="2" style="padding:7px 10px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:#6a1b9a">💰 TOTAL A RECEBER</td>
+        <td colspan="6" style="padding:7px 10px;font-weight:800;color:#6a1b9a;font-size:14px;text-align:right">${fmt(totalAberto + _abertoMesAnt)}</td>
+        <td></td>
+      </tr>` : ''}
     </tfoot>
   </table></div>`;
 }
@@ -9361,25 +9384,7 @@ function atualizarResumoFin(){
 
   </div>
 
-  <!-- Pago / Em aberto -->
-  ${(totalPagoRes > 0 || totalAbertoRes > 0) ? `
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
-    <div style="background:#c8e6c9;border:1px solid #a5d6a7;border-radius:10px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center">
-      <div>
-        <div style="font-size:10px;font-weight:700;color:#1b5e20;text-transform:uppercase;letter-spacing:.7px">✓ Pago</div>
-        <div style="font-size:11px;color:#2e7d32;margin-top:2px">${pulvList.filter(p=>p.pago).length} serviço${pulvList.filter(p=>p.pago).length!==1?'s':''}</div>
-      </div>
-      <div style="font-size:22px;font-weight:800;color:#1b5e20">${fmt(totalPagoRes)}</div>
-    </div>
-    <div style="background:#fff3e0;border:1px solid #ffcc80;border-radius:10px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center">
-      <div>
-        <div style="font-size:10px;font-weight:700;color:#e65100;text-transform:uppercase;letter-spacing:.7px">⚠ Em Aberto</div>
-        <div style="font-size:11px;color:#f57c00;margin-top:2px">${pulvList.filter(p=>!p.pago).length} serviço${pulvList.filter(p=>!p.pago).length!==1?'s':''}</div>
-      </div>
-      <div style="font-size:22px;font-weight:800;color:#e65100">${fmt(totalAbertoRes)}</div>
-    </div>
-  </div>` : ''}
-`;
+  `;
 }
 
 async function salvarCustos(){
