@@ -9286,8 +9286,9 @@ function atualizarResumoFin(){
   const barCom  = totalPct > 0 ? (pctCom/totalPct*100)  : 0;
   const barFixo = totalPct > 0 ? (pctFixo/totalPct*100) : 0;
   const barDesp = totalPct > 0 ? (pctDesp/totalPct*100) : 0;
-  const corMargem = margem >= 20 ? '#1a5c38' : margem >= 0 ? '#7a5200' : '#c0392b';
-  const bgMargem  = margem >= 20 ? 'linear-gradient(135deg,#1a5c38,#2e7d32)' : margem >= 0 ? 'linear-gradient(135deg,#7a5200,#b8860b)' : 'linear-gradient(135deg,#8b0000,#c0392b)';
+  const metaMargem = parseFloat(_custosCfg.margem||20);
+  const corMargem = margem >= metaMargem ? '#1a5c38' : margem >= 0 ? '#7a5200' : '#c0392b';
+  const bgMargem  = margem >= metaMargem ? 'linear-gradient(135deg,#1a5c38,#2e7d32)' : margem >= 0 ? 'linear-gradient(135deg,#7a5200,#b8860b)' : 'linear-gradient(135deg,#8b0000,#c0392b)';
 
   // Comissões detalhadas: linhas compactas para seção colapsável
   const comDetalhes = Object.entries(porPessoa).map(([nome,vals])=>{
@@ -9306,8 +9307,8 @@ function atualizarResumoFin(){
   const corLucro = lucroReal >= 0 ? '#1a5c38' : '#c0392b';
   const bgLucro  = lucroReal >= 0 ? '#f0f7f2' : '#fff5f5';
   const bdLucro  = lucroReal >= 0 ? '#c3dfc9' : '#fcc';
-  const margemTxt = margem >= 20 ? '✓ Meta atingida' : margem >= 0 ? '⚠ Abaixo da meta' : '✗ Prejuízo';
-  const corMarg  = margem >= 20 ? '#1a5c38' : margem >= 0 ? '#7a5200' : '#c0392b';
+  const margemTxt = margem >= metaMargem ? `✓ Meta atingida (${metaMargem}%)` : margem >= 0 ? `⚠ Abaixo da meta (${metaMargem}%)` : '✗ Prejuízo';
+  const corMarg  = margem >= metaMargem ? '#1a5c38' : margem >= 0 ? '#7a5200' : '#c0392b';
 
   el.innerHTML=`
   <style>
