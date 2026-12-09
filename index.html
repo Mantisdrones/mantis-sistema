@@ -4840,6 +4840,12 @@ async function enviarParaAssinatura(destino) {
 
   await fbSet('assinaturas_pendentes/' + id, receita);
 
+  // Se já existe guia/pacote vinculado, envia o link único (1 assinatura = Receita + Guias)
+  if(_receitaTemPacote(id)){
+    atualizarStatusRecAtual(receita);
+    return enviarLinkAssinaturaReceita(id, destino, 'assinaturas_pendentes');
+  }
+
   // Gerar link com parâmetro de quem deve assinar
   const baseUrl = window.location.href.split('?')[0].split('#')[0];
   const link = baseUrl + '?assinar=' + id + '&dest=' + destino;
@@ -4967,7 +4973,16 @@ function renderPendentes() {
   });
 }
 
-async function reenviarLink(id) {
+// Receita com guia/pacote vinculado → usa o link ÚNICO do pacote
+// (1 assinatura vale para Receita + Guia IMA + Guia MAPA).
+function _receitaTemPacote(recId){
+  return Object.values(DB.pacotes_assinatura||{}).some(p=>p.receitaId===recId)
+      || Object.values(DB.guias_pendentes||{}).some(g=>g.receitaOrigemId===recId);
+}
+
+async function reenviarLink(id, dest) {
+  if(dest==='cliente') return reenviarLinkCliente(id);
+  if(_receitaTemPacote(id)) return enviarLinkAssinaturaReceita(id, 'agronomo', 'assinaturas_pendentes');
   const snap = await db.ref('assinaturas_pendentes/' + id).once('value');
   const r = snap.val();
   if(!r) return;
@@ -4983,6 +4998,7 @@ async function reenviarLink(id) {
 }
 
 async function reenviarLinkCliente(id) {
+  if(_receitaTemPacote(id)) return enviarLinkAssinaturaReceita(id, 'cliente', 'assinaturas_pendentes');
   const snap = await db.ref('assinaturas_pendentes/' + id).once('value');
   const r = snap.val();
   if(!r) return;
@@ -5503,15 +5519,29 @@ async function enviarLinkAssinaturaReceita(recId, dest, origemNo) {
   const rec  = (DB[noRecFinal]&&DB[noRecFinal][recId]) || (DB.assinaturas_pendentes&&DB.assinaturas_pendentes[recId]) || pac || {};
   const dataFmt = rec.data ? rec.data.split('-').reverse().join('/') : '—';
   const nomes = { cliente: rec.cliente||'Cliente', agronomo: cfg.engNome||'Engenheiro Agrônomo' };
+  const temGuia = !!(pac && pac.guiaId);
+  const docLabel = temGuia ? 'Receita Agronômica + Guia de Aplicação (IMA e MAPA)' : 'Receita Agronômica';
   const msg = encodeURIComponent(
     'Olá, *' + (nomes[dest]||dest) + '*! 👋\n\n' +
-    'Segue o link para assinar a Receita Agronômica:\n\n' +
+    'Segue o link para assinar:\n' +
+    '📋 *' + docLabel + '*\n\n' +
     '🌾 *Fazenda:* ' + (rec.fazenda||'—') + '\n' +
     '📅 *Data:* ' + dataFmt + '\n\n' +
-    'Toque no link abaixo para acessar e assinar:\n\n' +
+    'Toque no link abaixo para acessar e assinar uma única vez:\n\n' +
     link + '\n\n' +
     '_Mantis Drones Agrícolas_'
   );
+  // Registra o envio (somente campos de "enviado" — nunca toca nas assinaturas)
+  try {
+    const agoraEnv = new Date().toLocaleString('pt-BR');
+    const envPac = { enviadoEm: agoraEnv };
+    if(dest==='cliente')  envPac.enviadoClienteEm  = agoraEnv;
+    if(dest==='agronomo') envPac.enviadoAgronomoEm = agoraEnv;
+    db.ref('pacotes_assinatura/'+pacoteId).update(envPac).catch(()=>{});
+    if(DB.assinaturas_pendentes && DB.assinaturas_pendentes[recId]){
+      db.ref('assinaturas_pendentes/'+recId).update(dest==='cliente' ? {enviadoCliente:agoraEnv} : {enviadoAgronomo:agoraEnv}).catch(()=>{});
+    }
+  } catch(e){ console.warn('registro de envio:', e); }
   showSync('✓ Abrindo WhatsApp...','ok');
   renderNotasFiscais();
   setTimeout(() => window.open('https://wa.me/?text='+msg, '_blank'), 300);
