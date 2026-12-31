@@ -8376,22 +8376,22 @@ function gerarRelatorioComissao(){
   const r = _resumoComissao(linhas);
 
   const { jsPDF } = window.jspdf;
-  const doc = new jsPDF({orientation:'landscape', unit:'mm', format:'a4'});
-  const PW = 297, PH = 210, M = 12;
+  const doc = new jsPDF({orientation:'portrait', unit:'mm', format:'a4'});
+  const PW = 210, PH = 297, M = 12;
   const VERDE = [13,51,32], VERDE2 = [26,92,56], CINZA = [90,90,90], ZEBRA = [245,250,247];
 
-  // Colunas da tabela (soma = 273)
+  // Colunas da tabela (soma = 186)
   const cols = [
-    {t:'Data',           w:18, a:'left'},
-    {t:'Cliente',        w:56, a:'left'},
-    {t:'Área (ha)',      w:20, a:'right'},
-    {t:'R$/ha',          w:20, a:'right'},
-    {t:'Tipo',           w:24, a:'left'},
-    {t:'Taxa',           w:32, a:'left'},
-    {t:'Valor serviço',  w:30, a:'right'},
-    {t:'Comissão',       w:30, a:'right'},
-    {t:'Situação',       w:22, a:'left'},
-    {t:'Cliente pagou',  w:21, a:'center'}
+    {t:'Data',            w:18, a:'left'},
+    {t:'Cliente',         w:36, a:'left'},
+    {t:'Área\n(ha)',      w:12, a:'right'},
+    {t:'R$/ha',           w:12, a:'right'},
+    {t:'Tipo',            w:16, a:'left'},
+    {t:'Taxa',            w:21, a:'left'},
+    {t:'Valor\nserviço',  w:22, a:'right'},
+    {t:'Comissão',        w:21, a:'right'},
+    {t:'Situação',        w:16, a:'left'},
+    {t:'Cliente\npagou',  w:12, a:'center'}
   ];
   const tabW = cols.reduce((s,c)=>s+c.w,0);
   const ROW = 6.6;
@@ -8404,15 +8404,16 @@ function gerarRelatorioComissao(){
     doc.text('Mantis Drones Agrícolas', PW-M, 12.5, {align:'right'});
   };
   const cabTabela = (y) => {
-    doc.setFillColor(...VERDE2); doc.rect(M,y,tabW,7,'F');
-    doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(8);
+    doc.setFillColor(...VERDE2); doc.rect(M,y,tabW,9,'F');
+    doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(7.5);
     let x = M;
     cols.forEach(c=>{
-      const tx = c.a==='right' ? x+c.w-2 : c.a==='center' ? x+c.w/2 : x+2;
-      doc.text(c.t, tx, y+4.7, {align:c.a});
+      const tx = c.a==='right' ? x+c.w-1.5 : c.a==='center' ? x+c.w/2 : x+1.5;
+      const ls = c.t.split('\n');
+      ls.forEach((tt,j)=> doc.text(tt, tx, y+(ls.length>1 ? 3.8+j*3.3 : 5.6), {align:c.a}));
       x += c.w;
     });
-    return y+7;
+    return y+9;
   };
   const corta = (txt, w) => {
     const s = String(txt); if(doc.getTextWidth(s) <= w-3) return s;
@@ -8432,17 +8433,17 @@ function gerarRelatorioComissao(){
   const caixas = [
     ['Lançamentos', String(r.n)],
     ['Área aplicada', r.areaApl.toFixed(1).replace('.',',')+' ha'],
-    ['Comissão de indicação', _fmtRS(r.totInd)],
-    ['Comissão de aplicação', _fmtRS(r.totApl)],
+    ['Comissão indicação', _fmtRS(r.totInd)],
+    ['Comissão aplicação', _fmtRS(r.totApl)],
     ['TOTAL DE COMISSÃO', _fmtRS(r.total)]
   ];
   const gap = 4, bw = (tabW - gap*(caixas.length-1)) / caixas.length;
   caixas.forEach((c,i)=>{
     const x = M + i*(bw+gap), y = 40, ultimo = i===caixas.length-1;
     doc.setFillColor(...(ultimo ? VERDE2 : [238,245,240])); doc.roundedRect(x,y,bw,15,1.5,1.5,'F');
-    doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...(ultimo?[220,240,228]:CINZA));
+    doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(...(ultimo?[220,240,228]:CINZA));
     doc.text(c[0], x+3, y+5.2);
-    doc.setFont('helvetica','bold'); doc.setFontSize(ultimo?13:11.5); doc.setTextColor(...(ultimo?[255,255,255]:VERDE));
+    doc.setFont('helvetica','bold'); doc.setFontSize(ultimo?11.5:10); doc.setTextColor(...(ultimo?[255,255,255]:VERDE));
     doc.text(c[1], x+3, y+12);
   });
 
@@ -8459,12 +8460,12 @@ function gerarRelatorioComissao(){
       l.tipo, l.taxa, _fmtRS(l.totalServ), _fmtRS(l.valor),
       agendado ? 'Agendado' : 'Executado', l.pago ? 'Sim' : 'Não'
     ];
-    doc.setFontSize(8.3);
+    doc.setFontSize(7.6);
     let x = M;
     cols.forEach((c,k)=>{
       doc.setFont('helvetica', k===7 ? 'bold' : 'normal');
       doc.setTextColor(...(agendado ? [30,90,160] : k===9 && !l.pago ? [190,80,30] : [25,25,25]));
-      const tx = c.a==='right' ? x+c.w-2 : c.a==='center' ? x+c.w/2 : x+2;
+      const tx = c.a==='right' ? x+c.w-1.5 : c.a==='center' ? x+c.w/2 : x+1.5;
       doc.text(corta(cel[k], c.w), tx, y+4.5, {align:c.a});
       x += c.w;
     });
@@ -8476,7 +8477,7 @@ function gerarRelatorioComissao(){
   if(y + 28 > PH-14){ doc.addPage(); cab(); y = 28; }
   y += 3;
   const linhaTot = (rotulo, valor, destaque) => {
-    const w = 95, x = M+tabW-w;
+    const w = 80, x = M+tabW-w;
     if(destaque){ doc.setFillColor(...VERDE2); doc.rect(x,y,w,8,'F'); }
     doc.setFont('helvetica', destaque?'bold':'normal'); doc.setFontSize(destaque?10.5:9);
     doc.setTextColor(...(destaque?[255,255,255]:[25,25,25]));
